@@ -1,0 +1,21 @@
+name: CD Production Zero-Downtime
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    environment: production
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Deploy Release & Switch Symlink
+        run: |
+          RELEASE_DIR="/var/www/releases/${{ github.sha }}"
+          mkdir -p "$RELEASE_DIR"
+          rsync -az --exclude '.git' ./ "$RELEASE_DIR/"
+          ln -sfn "$RELEASE_DIR" /var/www/current
+          ls -dt /var/www/releases/* | tail -n +6 | xargs -r rm -rf
